@@ -1,19 +1,19 @@
-from flask import Flask, request, jsonify, send_from_directory
+import random
+from pathlib import Path
+
+import bcrypt
+import database as db_api
+import verify_code
+from config import SKIP_NAMES, Config
+from flask import Flask, jsonify, request, send_from_directory
 from flask_cors import CORS
 from flask_jwt_extended import (
     JWTManager,
     create_access_token,
-    jwt_required,
     get_jwt_identity,
+    jwt_required,
 )
-import bcrypt
-import random
-from pathlib import Path
-from config import Config, SKIP_NAMES
-import database as db_api
-import verify_code
 from log_config import logger
-
 
 # ──────────────────────────────────────────────
 # Flask App

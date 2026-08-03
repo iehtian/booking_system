@@ -1,5 +1,6 @@
-import redis
 import json
+
+import redis
 from redis.exceptions import ResponseError
 
 r = redis.Redis(host="localhost", port=6379, decode_responses=True)

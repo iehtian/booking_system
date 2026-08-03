@@ -9,7 +9,7 @@ services:
     ports:
       - '5434:5432'
     volumes:
-      - user_order-db-data:/var/lib/postgresql/18/docker
+      - user_order-db-data:/var/lib/postgresql
       - ./wal_archive:/var/lib/postgresql/wal_archive   # 新增：WAL 归档目录
       - ./backups:/var/lib/postgresql/backups           # 新增：base backup 目录
     command: >

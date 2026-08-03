@@ -1,16 +1,17 @@
-import requests
-import redis
 import json
-from redis.exceptions import ResponseError
-from config import spug_key, TENCENTCLOUD_SECRET_ID, TENCENTCLOUD_SECRET_KEY
 import random
+
+import redis
+import requests
+from config import TENCENTCLOUD_SECRET_ID, TENCENTCLOUD_SECRET_KEY, spug_key
+from redis.exceptions import ResponseError
 from tencentcloud.common import credential
-from tencentcloud.common.profile.client_profile import ClientProfile
-from tencentcloud.common.profile.http_profile import HttpProfile
 from tencentcloud.common.exception.tencent_cloud_sdk_exception import (
     TencentCloudSDKException,
 )
-from tencentcloud.ses.v20201002 import ses_client, models
+from tencentcloud.common.profile.client_profile import ClientProfile
+from tencentcloud.common.profile.http_profile import HttpProfile
+from tencentcloud.ses.v20201002 import models, ses_client
 
 r = redis.Redis(host="localhost", port=6379, decode_responses=True)
 
