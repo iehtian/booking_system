@@ -142,7 +142,16 @@ def main() -> None:
 
         # --- 尝试复用 storage_state ---
         context = _create_context(browser)
+
+        # 开启 Trace 记录（截屏 + DOM 快照）
+        TRACE_FILE = Path(__file__).parent / "trace.zip"
+        context.tracing.start(screenshots=True, snapshots=True)
+
         page = context.new_page()
+
+        # 监听 JS 控制台输出和未捕获异常
+        page.on("console", lambda msg: print(f"[CONSOLE {msg.type}] {msg.text}"))
+        page.on("pageerror", lambda err: print(f"[PAGE ERROR] {err}"))
 
         print("[步骤1] 访问目标页面...")
         page.goto(TARGET_URL, wait_until="domcontentloaded")
@@ -214,16 +223,16 @@ def main() -> None:
             time.sleep(0.5)
             hover_block = page.locator(".block_hover")
             if hover_block.count() > 0:
-                print("[步骤5] block_hover 已出现，执行点击")
-                page.mouse.click(center_x, center_y)
+                print("[步骤5] block_hover 已出现，执行长按")
+                page.mouse.dblclick(center_x, center_y)
             else:
                 print("[WARN] block_hover 未出现！")
-            page.mouse.click(center_x, center_y)
+                return
 
             # 等待弹窗出现（常见: dialog/modal/form/popup）
             print("[步骤5] 等待预约弹窗出现...")
             try:
-                page.wait_for_selector(".dialog_border", timeout=5_000)
+                page.wait_for_selector(".dialog_border", timeout=10_000)
             except PlaywrightTimeout:
                 print("[ERROR] 预约弹窗超时未出现")
 
@@ -240,6 +249,11 @@ def main() -> None:
 
             page.screenshot(path=str(OUTPUT_SCREENSHOT), full_page=False)
             print(f"[OK] 截图已保存到 {OUTPUT_SCREENSHOT}")
+
+        # --- 保存 Trace ---
+        context.tracing.stop(path=str(TRACE_FILE))
+        print(f"[OK] Trace 已保存到 {TRACE_FILE}")
+        print(f"[INFO] 运行 npx playwright show-trace {TRACE_FILE} 查看回放")
 
         context.close()
         browser.close()
