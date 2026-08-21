@@ -11,3 +11,5 @@ dist/
 dump.rdb
 ./backups/
 wal_archive
+playwright_state.json
+output_origin.html

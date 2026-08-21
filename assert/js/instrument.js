@@ -1127,11 +1127,19 @@ document.addEventListener("DOMContentLoaded", () => {
   try {
     const instruments_map = {
       细胞房: { id: "a_instrument", slotType: 0 },
-      液相: { id: "b_instrument", slotType: 1 },
+      安捷伦液相预约: { id: "b_instrument", slotType: 1 },
+      岛津液相预约: { id: "c_instrument", slotType: 1 },
     }
 
     const title = document.title
-    const { id, slotType } = instruments_map[title]
+    const instrument = instruments_map[title]
+    if (!instrument) {
+      console.error(
+        `未知的仪器页面 title: "${title}"，请检查 instruments_map 配置`
+      )
+      return
+    }
+    const { id, slotType } = instrument
     const sliceNum = slotType === 0 ? 48 : 24
     const slotDurationMinutes = slotType === 0 ? 30 : 60
     const isNeedhidden = slotType === 0 ? true : false

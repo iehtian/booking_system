@@ -11,6 +11,7 @@ dependencies = [
     "flask-jwt-extended>=4.7.4",
     "gunicorn>=26.0.0",
     "loguru>=0.7.3",
+    "playwright>=1.62.0",
     "psycopg2>=2.9.12",
     "redis>=8.1.0",
     "requests>=2.34.2",

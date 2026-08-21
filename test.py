@@ -157,6 +157,12 @@ def main() -> None:
         page.goto(TARGET_URL, wait_until="domcontentloaded")
         page.wait_for_load_state("networkidle")
 
+        if _needs_login(page):
+            page.goto(SSO_LOGIN_URL)
+            page.wait_for_load_state("networkidle")
+
+            page.goto(TARGET_URL)
+            page.wait_for_load_state("networkidle")
         # --- 检查是否需要登录 ---
         if _needs_login(page):
             print("[INFO] 需要登录，storage_state 无效或已过期")
@@ -196,7 +202,7 @@ def main() -> None:
         OUTPUT_FILE.write_text(html, encoding="utf-8")
         print(f"[OK] 已保存到 {OUTPUT_FILE}")
 
-        # --- 模拟点击周三 10:00-11:00 ---
+        # --- 模拟点击周四 10:00-11:00 ---
         print("[步骤5] 等待日历 JS 完全初始化...")
         # networkidle 后 Q.Calendar 可能还在通过 setTimeout/RAF 创建 block，
         # 等待 hour_components 容器内的 block 数量稳定
@@ -210,45 +216,32 @@ def main() -> None:
         target_selector = "td.hour_cell.R20C4"
         print(f"[步骤5] 定位周四 10:00 格子: {target_selector}")
         target_cell = page.locator(target_selector)
-        box = target_cell.bounding_box()
 
-        if box is None:
+        if target_cell.count() == 0:
             print("[ERROR] 未找到目标格子，可能列映射有误")
-        else:
-            # 直接点击目标格子触发预约弹窗
-            # target_cell.click()
-            center_x = box["x"] + box["width"] / 2
-            center_y = box["y"] + box["height"] / 2
-            page.mouse.move(center_x, center_y)
-            time.sleep(0.5)
-            hover_block = page.locator(".block_hover")
-            if hover_block.count() > 0:
-                print("[步骤5] block_hover 已出现，执行长按")
-                page.mouse.dblclick(center_x, center_y)
-            else:
-                print("[WARN] block_hover 未出现！")
-                return
+            return
 
-            # 等待弹窗出现（常见: dialog/modal/form/popup）
-            print("[步骤5] 等待预约弹窗出现...")
-            try:
-                page.wait_for_selector(".dialog_border", timeout=10_000)
-            except PlaywrightTimeout:
-                print("[ERROR] 预约弹窗超时未出现")
+        # 直接点击目标格子触发预约弹窗
+        target_cell.dblclick(force=True)
 
-            # --- 保存点击后结果 ---
-            clicked_html = page.content()
-            print(
-                f"[OK] 点击后内容长度: {len(clicked_html)} 字符"
-                f"（初始: {len(html)} 字符, "
-                f"增量: {len(clicked_html) - len(html)} 字符）"
-            )
+        try:
+            page.wait_for_selector(".dialog_border", timeout=5_000)
+        except PlaywrightTimeout:
+            print("[ERROR] 预约弹窗超时未出现")
 
-            OUTPUT_CLICKED_FILE.write_text(clicked_html, encoding="utf-8")
-            print(f"[OK] 点击后 HTML 已保存到 {OUTPUT_CLICKED_FILE}")
+        # --- 保存点击后结果 ---
+        clicked_html = page.content()
+        print(
+            f"[OK] 点击后内容长度: {len(clicked_html)} 字符"
+            f"（初始: {len(html)} 字符, "
+            f"增量: {len(clicked_html) - len(html)} 字符）"
+        )
 
-            page.screenshot(path=str(OUTPUT_SCREENSHOT), full_page=False)
-            print(f"[OK] 截图已保存到 {OUTPUT_SCREENSHOT}")
+        OUTPUT_CLICKED_FILE.write_text(clicked_html, encoding="utf-8")
+        print(f"[OK] 点击后 HTML 已保存到 {OUTPUT_CLICKED_FILE}")
+
+        page.screenshot(path=str(OUTPUT_SCREENSHOT), full_page=False)
+        print(f"[OK] 截图已保存到 {OUTPUT_SCREENSHOT}")
 
         # --- 保存 Trace ---
         context.tracing.stop(path=str(TRACE_FILE))
