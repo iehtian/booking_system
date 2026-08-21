@@ -1,0 +1,17 @@
+[Unit]
+Description=Booking System Backend (Flask + Gunicorn)
+# 软依赖：等网络和 docker 就绪，但不强绑定（后端懒连接数据库，可先于 PG 容器就绪启动）
+After=network-online.target docker.service
+Wants=docker.service
+
+[Service]
+Type=simple
+User=@APP_USER@
+Group=@APP_GROUP@
+WorkingDirectory=@APP_DIR@
+ExecStart=@GUNICORN_BIN@ -c gunicorn.conf.py back_end.app:app
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

@@ -166,6 +166,49 @@ npm run build   # 构建到 dist/
 npm run serve   # 预览构建产物（https）
 ```
 
+## 生产环境自动启动（systemd）
+
+后端可用 systemd 托管，实现开机自启 + 崩溃自动重启。首次在服务器上执行：
+
+```bash
+cd /path/to/booking_system
+uv sync                          # 确保依赖（含 gunicorn）
+sudo ./deploy/install-systemd.sh
+```
+
+脚本会自动完成：
+
+- 生成并安装 `booking-backend.service` 到 `/etc/systemd/system/`；
+- 创建日志目录 `/var/log/order/` 并授权给运行用户；
+- `systemctl daemon-reload` + `enable --now booking-backend`。
+
+常用命令：
+
+```bash
+systemctl status booking-backend     # 查看状态
+systemctl restart booking-backend    # 重启
+systemctl stop booking-backend       # 停止
+journalctl -u booking-backend -f     # 实时查看日志
+```
+
+如需指定运行用户或项目目录，可用环境变量覆盖：
+
+```bash
+APP_USER=www-data APP_DIR=/srv/booking_system sudo -E ./deploy/install-systemd.sh
+```
+
+日常更新代码后重启：
+
+```bash
+git pull && uv sync && sudo systemctl restart booking-backend
+```
+
+> **注意（全新环境）**：建表逻辑 `initialize_database()` 仅在 `python back_end/app.py`（开发模式）启动时执行，gunicorn 不会自动建表。全新环境（数据库为空）需先手动初始化一次：
+>
+> ```bash
+> .venv/bin/python -c "import sys; sys.path.insert(0, 'back_end'); import database; database.initialize_database()"
+> ```
+
 ## 环境变量
 
 | 变量 | 说明 | 默认值 |

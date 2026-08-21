@@ -143,26 +143,19 @@ def main() -> None:
         # --- 尝试复用 storage_state ---
         context = _create_context(browser)
 
-        # 开启 Trace 记录（截屏 + DOM 快照）
-        TRACE_FILE = Path(__file__).parent / "trace.zip"
-        context.tracing.start(screenshots=True, snapshots=True)
-
         page = context.new_page()
 
         # 监听 JS 控制台输出和未捕获异常
         page.on("console", lambda msg: print(f"[CONSOLE {msg.type}] {msg.text}"))
         page.on("pageerror", lambda err: print(f"[PAGE ERROR] {err}"))
 
-        print("[步骤1] 访问目标页面...")
-        page.goto(TARGET_URL, wait_until="domcontentloaded")
+        print("[步骤1] 先访问sso，再访问目标页面...")
+
+        page.goto(SSO_LOGIN_URL)
         page.wait_for_load_state("networkidle")
 
-        if _needs_login(page):
-            page.goto(SSO_LOGIN_URL)
-            page.wait_for_load_state("networkidle")
-
-            page.goto(TARGET_URL)
-            page.wait_for_load_state("networkidle")
+        page.goto(TARGET_URL)
+        page.wait_for_load_state("networkidle")
         # --- 检查是否需要登录 ---
         if _needs_login(page):
             print("[INFO] 需要登录，storage_state 无效或已过期")
@@ -211,7 +204,9 @@ def main() -> None:
         except PlaywrightTimeout:
             pass
         page.wait_for_timeout(3_000)  # 给 JS 初始化留足时间
-
+        next_week_a = page.get_by_role("link", name="下周 »")
+        next_week_a.first.click()
+        page.wait_for_timeout(3_000)  # 给 JS 初始化留足时间
         # 周四 = C4, 10:00 = R20 (每行半小时, 20*0.5=10)
         target_selector = "td.hour_cell.R20C4"
         print(f"[步骤5] 定位周四 10:00 格子: {target_selector}")
@@ -242,12 +237,6 @@ def main() -> None:
 
         page.screenshot(path=str(OUTPUT_SCREENSHOT), full_page=False)
         print(f"[OK] 截图已保存到 {OUTPUT_SCREENSHOT}")
-
-        # --- 保存 Trace ---
-        context.tracing.stop(path=str(TRACE_FILE))
-        print(f"[OK] Trace 已保存到 {TRACE_FILE}")
-        print(f"[INFO] 运行 npx playwright show-trace {TRACE_FILE} 查看回放")
-
         context.close()
         browser.close()
 
