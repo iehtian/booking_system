@@ -538,6 +538,7 @@ const renderBookedGroups = (dayBookings, dayIdx, container, my_name) => {
   const booked_groups = mergeBookings(dayBookings)
   console.log("dayIdx:", dayIdx, "booked_groups:", booked_groups)
   const slots = State.get().weekData
+  const dateKey = fmt(State.get().selectedWeek[dayIdx])
   booked_groups.forEach((group) => {
     const { firstSlot, lastSlot, user_name, color } = group
     console.log(
@@ -556,7 +557,7 @@ const renderBookedGroups = (dayBookings, dayIdx, container, my_name) => {
         // 标记为已预约
         const parent = input.parentElement
         if (parent) {
-          if (user_name === my_name) {
+          if (user_name === my_name && !isPastSlot(dateKey, slotId)) {
             input.disabled = false
             parent.classList.remove("disabled")
             parent.classList.add("available")
