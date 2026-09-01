@@ -299,6 +299,20 @@ function getBookingsByDateKey(dateKey) {
 }
 
 /**
+ * 判断某个时间段是否为当前用户自己预约的。
+ *
+ * @param {string} dateKey 日期键，格式为 YYYY-MM-DD。
+ * @param {number} slotId 时间段编号。
+ * @returns {boolean} 由当前用户预约返回 true。
+ */
+function isSlotBookedByMe(dateKey, slotId) {
+  const dayBookings = getBookingsByDateKey(dateKey)
+  if (!dayBookings) return false
+  const info = dayBookings[slotId]
+  return Boolean(info && info.user_name === State.get().user_name)
+}
+
+/**
  * 获取当前仪器每个 slot 的分钟数。
  *
  * @returns {number} slot 分钟数。
@@ -350,6 +364,7 @@ function updateDesktopSelectionUI() {
     desktopSelectionBar.style.display = hasSelection ? "flex" : "none"
   }
   setSelectedText(document.getElementById("selectedInfo"), selectedRes)
+  updateActionButtons()
 }
 
 /**
@@ -363,11 +378,44 @@ function updateMobileSelectionUI() {
   if (!panel) return
   if (selectedRes.length === 0) {
     panel.style.display = "none"
-    return
+  } else {
+    panel.style.display = "block"
+    setSelectedText(document.getElementById("mobileSelectedInfo"), selectedRes)
   }
+  updateActionButtons()
+}
 
-  panel.style.display = "block"
-  setSelectedText(document.getElementById("mobileSelectedInfo"), selectedRes)
+/**
+ * 根据当前选中的时间段判断应展示的操作类别。
+ *
+ * @param {SelectedReservation[]} selectedRes 已选时间段列表。
+ * @returns {"none" | "submit" | "cancel"} 空选择返回 "none"，全部为未预约返回 "submit"，全部为自己已预约返回 "cancel"。
+ */
+function getSelectionMode(selectedRes) {
+  if (selectedRes.length === 0) return "none"
+  const isMine = selectedRes.every((s) => isSlotBookedByMe(s.date, s.id))
+  return isMine ? "cancel" : "submit"
+}
+
+/**
+ * 依据当前选择类别显隐「提交预约」与「取消预约」按钮。
+ *
+ * @returns {void}
+ */
+function updateActionButtons() {
+  const mode = getSelectionMode(State.get().selectedRes)
+  const showConfirm = mode === "submit"
+  const showCancel = mode === "cancel"
+
+  const confirmBtn = document.getElementById("confirmBtn")
+  const cancelBtn = document.getElementById("cancelBtn")
+  const mobileConfirmBtn = document.getElementById("mobileConfirmBtn")
+  const mobileCancelBtn = document.getElementById("mobileCancelBtn")
+
+  if (confirmBtn) confirmBtn.style.display = showConfirm ? "" : "none"
+  if (cancelBtn) cancelBtn.style.display = showCancel ? "" : "none"
+  if (mobileConfirmBtn) mobileConfirmBtn.style.display = showConfirm ? "" : "none"
+  if (mobileCancelBtn) mobileCancelBtn.style.display = showCancel ? "" : "none"
 }
 
 /**
@@ -490,6 +538,24 @@ function clearAllSelectedState() {
 
   updateDesktopSelectionUI()
   updateMobileSelectionUI()
+}
+
+/**
+ * 取消勾选某个已选时间段并恢复其显示文本。
+ *
+ * @param {string} date 日期键，格式为 YYYY-MM-DD。
+ * @param {number} slotId 时间段编号。
+ * @returns {void}
+ */
+function uncheckSlot(date, slotId) {
+  const label = document.querySelector(
+    `#weeklyView label.slot-item[data-date='${date}'][data-slotid='${slotId}']`
+  )
+  if (!label) return
+  const input = label.querySelector("input[type=checkbox]")
+  if (input) input.checked = false
+  const span = label.querySelector("span.slot-time")
+  if (span) span.textContent = span.dataset.first || ""
 }
 
 // 初始化页面
@@ -793,7 +859,12 @@ window.mobileSelect = function (date, id) {
   } else {
     // 移动端只处理当前日期，避免跨天提交数据。
     const sameDaySelections = selectedRes.filter((s) => s.date === date)
-    nextSelectedRes = [...sameDaySelections, { date, id, time: slot.time }]
+    // 互斥：已预约与未预约的时间不能同时选中，切换类别时清空另一类。
+    const selectedIsMine = isSlotBookedByMe(date, id)
+    const keptSameDay = sameDaySelections.filter(
+      (s) => isSlotBookedByMe(s.date, s.id) === selectedIsMine
+    )
+    nextSelectedRes = [...keptSameDay, { date, id, time: slot.time }]
   }
 
   State.set({ selectedRes: nextSelectedRes })
@@ -838,7 +909,15 @@ function select(date, event) {
     //   "Bookings for the day:",
     //   State.get().bookinged_slots[this_idx].hasOwnProperty(id)
     // )
-    State.set({ selectedRes: [...selectedRes, selected] })
+    // 互斥：已预约与未预约的时间不能同时选中，切换类别时清空另一类。
+    const selectedIsMine = isSlotBookedByMe(date, id)
+    selectedRes
+      .filter((s) => isSlotBookedByMe(s.date, s.id) !== selectedIsMine)
+      .forEach((s) => uncheckSlot(s.date, s.id))
+    const keptSelectedRes = selectedRes.filter(
+      (s) => isSlotBookedByMe(s.date, s.id) === selectedIsMine
+    )
+    State.set({ selectedRes: [...keptSelectedRes, selected] })
   } else {
     State.set({
       selectedRes: selectedRes.filter((s) => !(s.date === date && s.id === id)),
