@@ -1,6 +1,11 @@
 let selectedDate = new Date()
 let mobileSelectedDate = new Date()
-import { getBookings, submitBookings, cancelBookings } from "./booking_api.js"
+import {
+  getBookings,
+  submitBookings,
+  cancelBookings,
+  getBookersByRange,
+} from "./booking_api.js"
 import {
   mergeBookings,
   generateTimeIntervalsSimple,
@@ -1041,6 +1046,97 @@ function cancel() {
     })
 }
 
+let bookerStartPicker = null
+let bookerEndPicker = null
+
+function getDefaultRange() {
+  const week = getWeek(new Date())
+  return { start: fmt(week[0]), end: fmt(week[6]) }
+}
+
+function initBookerSearchModal() {
+  const startInput = document.getElementById("bookerStartInput")
+  const endInput = document.getElementById("bookerEndInput")
+  if (!startInput || !endInput) return
+
+  const { start, end } = getDefaultRange()
+  bookerStartPicker = flatpickr(startInput, {
+    locale: { ...flatpickr.l10ns.zh, firstDayOfWeek: 1 },
+    dateFormat: "Y-m-d",
+    defaultDate: start,
+  })
+  bookerEndPicker = flatpickr(endInput, {
+    locale: { ...flatpickr.l10ns.zh, firstDayOfWeek: 1 },
+    dateFormat: "Y-m-d",
+    defaultDate: end,
+  })
+}
+
+function openBookerSearchModal() {
+  if (!isUserLoggedIn()) {
+    Swal.fire("请先登录", "", "warning")
+    return
+  }
+  if (!bookerStartPicker) initBookerSearchModal()
+  const modal = document.getElementById("bookerSearchModal")
+  if (modal) modal.classList.add("is-active")
+}
+
+function closeBookerSearchModal() {
+  const modal = document.getElementById("bookerSearchModal")
+  if (modal) modal.classList.remove("is-active")
+}
+
+async function runBookerSearch() {
+  const start = bookerStartPicker?.selectedDates?.[0]
+  const end = bookerEndPicker?.selectedDates?.[0]
+  if (!start || !end) {
+    Swal.fire("请选择起止日期", "", "warning")
+    return
+  }
+  if (start > end) {
+    Swal.fire("开始日期不能晚于结束日期", "", "warning")
+    return
+  }
+
+  const confirmBtn = document.getElementById("bookerSearchConfirm")
+  if (confirmBtn) {
+    confirmBtn.disabled = true
+    confirmBtn.textContent = "查询中…"
+  }
+
+  const instrument_id = State.get().instrument_id
+  const users = await getBookersByRange(instrument_id, fmt(start), fmt(end))
+
+  if (confirmBtn) {
+    confirmBtn.disabled = false
+    confirmBtn.textContent = "查询"
+  }
+  renderBookerResult(document.getElementById("bookerSearchResult"), users)
+}
+
+function renderBookerResult(resultEl, users) {
+  if (!resultEl) return
+  resultEl.innerHTML = ""
+  if (!users || users.length === 0) {
+    resultEl.textContent = "该时间段内无人预约"
+    return
+  }
+  const ul = document.createElement("ul")
+  users.forEach((u) => {
+    const li = document.createElement("li")
+    const dot = document.createElement("span")
+    dot.className = "booker-dot"
+    dot.style.background = u.color || "#dbdbdb"
+    const name = document.createElement("span")
+    name.textContent = u.user_name
+    li.appendChild(dot)
+    li.appendChild(name)
+    ul.appendChild(li)
+  })
+  resultEl.appendChild(ul)
+}
+
 // 日期切换
 /**
  * 按天偏移切换当前日期，并刷新对应视图。
@@ -1200,6 +1296,32 @@ document.getElementById("toggleLateBtn")?.addEventListener("click", (e) => {
     toggleLate(e.currentTarget)
   } catch (err) {
     console.error("展开/收起晚间时段失败:", err)
+  }
+})
+
+document.getElementById("searchBookersBtn")?.addEventListener("click", () => {
+  try {
+    openBookerSearchModal()
+  } catch (err) {
+    console.error("打开查询预约人弹窗失败:", err)
+  }
+})
+
+document
+  .getElementById("bookerSearchClose")
+  ?.addEventListener("click", closeBookerSearchModal)
+
+document
+  .getElementById("bookerSearchModal")
+  ?.querySelector(".modal-background")
+  ?.addEventListener("click", closeBookerSearchModal)
+
+document.getElementById("bookerSearchConfirm")?.addEventListener("click", () => {
+  try {
+    runBookerSearch()
+  } catch (err) {
+    console.error("查询预约人失败:", err)
+    Swal.fire("查询失败", "请重试", "error")
   }
 })
 
