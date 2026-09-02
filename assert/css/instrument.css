@@ -751,3 +751,34 @@ label.slot-item.disabled,
     white-space: nowrap;
   }
 }
+
+.booker-search-toolbar {
+  display: flex;
+  justify-content: flex-end;
+  padding: 0.5rem 1rem 0;
+}
+
+.booker-result {
+  margin-top: 1rem;
+}
+
+.booker-result ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.booker-result li {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.35rem 0;
+  border-bottom: 1px solid #f0f0f0;
+}
+
+.booker-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex: none;
+}

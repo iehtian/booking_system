@@ -21,6 +21,12 @@
     <div class="container booking-outer-card">
       <h1 class="booking-page-title">细胞房</h1>
       <div class="box booking-inner-card">
+        <!-- 查询预约人工具栏 -->
+        <div class="booker-search-toolbar">
+          <button class="button is-info is-light" id="searchBookersBtn">
+            查询预约人
+          </button>
+        </div>
         <!-- 桌面端日期控制 -->
         <div
           id="desktop-date-controls"
@@ -177,6 +183,39 @@
         >
           <p id="bookingDetails"></p>
         </div>
+      </div>
+    </div>
+
+    <!-- 查询预约人弹窗 -->
+    <div class="modal" id="bookerSearchModal">
+      <div class="modal-background"></div>
+      <div class="modal-card">
+        <header class="modal-card-head">
+          <p class="modal-card-title">查询预约人</p>
+          <button
+            class="delete"
+            id="bookerSearchClose"
+            aria-label="close"
+          ></button>
+        </header>
+        <section class="modal-card-body">
+          <div class="field is-grouped">
+            <div class="control is-expanded">
+              <input class="input" id="bookerStartInput" placeholder="开始日期" />
+            </div>
+            <div class="control is-expanded">
+              <input class="input" id="bookerEndInput" placeholder="结束日期" />
+            </div>
+          </div>
+          <div class="field">
+            <div class="control">
+              <button class="button is-info is-fullwidth" id="bookerSearchConfirm">
+                查询
+              </button>
+            </div>
+          </div>
+          <div id="bookerSearchResult" class="booker-result"></div>
+        </section>
       </div>
     </div>
 
