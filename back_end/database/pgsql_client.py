@@ -295,6 +295,9 @@ def search_booking_users_by_range(instrument_id, start_date, end_date):
         cur.execute(sql, (instrument_id, start_date, end_date))
         rows = cur.fetchall()
 
+    logger.info(
+        f"Found bookers for instrument_id={instrument_id}, range={start_date}~{end_date}: {rows}"
+    )
     return [{"user_name": row[0], "color": row[1]} for row in rows]
 
 

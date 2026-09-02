@@ -403,15 +403,19 @@ def get_booking_users_by_range():
         logger.warning("查询预约用户失败 - 跨度超限: %s ~ %s", start, end)
         return jsonify({"error": "Date range exceeds 366 days"}), 400
 
-    users = db_api.search_booking_users_by_range(instrument, start, end)
-    logger.debug(
-        "查询预约用户 | 仪器: %s | 范围: %s~%s | 共 %d 人",
-        instrument,
-        start,
-        end,
-        len(users),
-    )
-    return jsonify({"users": users})
+    try:
+        users = db_api.search_booking_users_by_range(instrument, start, end)
+        logger.debug(
+            "查询预约用户 | 仪器: %s | 范围: %s~%s | 共 %d 人",
+            instrument,
+            start,
+            end,
+            len(users),
+        )
+        return jsonify({"users": users})
+    except Exception as e:
+        logger.error("查询预约用户时发生异常: %s", e, exc_info=True)
+        return jsonify({"error": "Internal server error"}), 500
 
 
 @app.route("/api/register", methods=["POST"])

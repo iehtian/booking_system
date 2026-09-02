@@ -147,7 +147,7 @@ async function getBookersByRange(instrument, start, end) {
     const token = localStorage.getItem("access_token")
     if (!token) {
       Swal.fire("请先登录", "", "warning")
-      return []
+      return null
     }
     const response = await axios.get(`${host}/api/bookings/users`, {
       params: { instrument, start, end },
@@ -157,6 +157,7 @@ async function getBookersByRange(instrument, start, end) {
     })
     return response.data.users || []
   } catch (error) {
+    console.error("查询预约用户失败:", error)
     if (error.response && error.response.status === 401) {
       Swal.fire("登录已过期", "请重新登录", "warning")
     } else if (
@@ -168,7 +169,7 @@ async function getBookersByRange(instrument, start, end) {
     } else {
       Swal.fire("查询失败", "请重试", "error")
     }
-    return []
+    return null
   }
 }
 

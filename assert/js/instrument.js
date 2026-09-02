@@ -1085,6 +1085,10 @@ function openBookerSearchModal() {
 function closeBookerSearchModal() {
   const modal = document.getElementById("bookerSearchModal")
   if (modal) modal.classList.remove("is-active")
+  const resultEl = document.getElementById("bookerSearchResult")
+  if (resultEl) resultEl.textContent = ""
+  if (bookerStartPicker) bookerStartPicker.clear()
+  if (bookerEndPicker) bookerEndPicker.clear()
 }
 
 async function runBookerSearch() {
@@ -1112,7 +1116,9 @@ async function runBookerSearch() {
     confirmBtn.disabled = false
     confirmBtn.textContent = "查询"
   }
-  renderBookerResult(document.getElementById("bookerSearchResult"), users)
+  if (users !== null) {
+    renderBookerResult(document.getElementById("bookerSearchResult"), users)
+  }
 }
 
 function renderBookerResult(resultEl, users) {
