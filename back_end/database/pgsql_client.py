@@ -281,6 +281,23 @@ def search_booking_by_user_and_date(user_id, date):
     return [_row_to_booking(row) for row in rows]
 
 
+def search_booking_users_by_range(instrument_id, start_date, end_date):
+    """查询某仪器在 [start_date, end_date]（含端点）内预约过的去重用户名与颜色，按用户名排序。"""
+    sql = f"""
+        SELECT DISTINCT u.user_name, u.color
+        FROM {BOOKING_TABLE} b
+        JOIN {USER_TABLE} u ON b.user_id = u.id
+        WHERE b.instrument_id = %s
+          AND b.booking_date BETWEEN %s AND %s
+        ORDER BY u.user_name
+    """
+    with get_connection() as conn, conn.cursor() as cur:
+        cur.execute(sql, (instrument_id, start_date, end_date))
+        rows = cur.fetchall()
+
+    return [{"user_name": row[0], "color": row[1]} for row in rows]
+
+
 def delete_booking_by_id(booking_id):
     """删除预约"""
     sql = f"DELETE FROM {BOOKING_TABLE} WHERE id = %s"
