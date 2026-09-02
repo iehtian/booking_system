@@ -1,5 +1,6 @@
 import random
 from pathlib import Path
+from datetime import datetime
 
 import bcrypt
 import database as db_api
@@ -371,6 +372,46 @@ def get_user_bookings():
     except Exception as e:
         logger.error("获取用户预约信息时发生异常: %s", e, exc_info=True)
         return jsonify({"error": "Internal server error"}), 500
+
+
+@app.route("/api/bookings/users", methods=["GET"])
+@jwt_required()
+def get_booking_users_by_range():
+    """查询某仪器在日期范围内预约过的去重用户名与颜色。"""
+    instrument = request.args.get("instrument") or "a_instrument"
+    start = request.args.get("start")
+    end = request.args.get("end")
+
+    if not start or not end:
+        logger.warning(
+            "查询预约用户失败 - 缺少参数: start=%s, end=%s", start, end
+        )
+        return jsonify({"error": "start and end parameters are required"}), 400
+
+    try:
+        start_date = datetime.strptime(start, "%Y-%m-%d").date()
+        end_date = datetime.strptime(end, "%Y-%m-%d").date()
+    except ValueError:
+        logger.warning("查询预约用户失败 - 日期格式错误: start=%s, end=%s", start, end)
+        return jsonify({"error": "Invalid date format, expected YYYY-MM-DD"}), 400
+
+    if start_date > end_date:
+        logger.warning("查询预约用户失败 - start > end: %s > %s", start, end)
+        return jsonify({"error": "start must not be later than end"}), 400
+
+    if (end_date - start_date).days > 366:
+        logger.warning("查询预约用户失败 - 跨度超限: %s ~ %s", start, end)
+        return jsonify({"error": "Date range exceeds 366 days"}), 400
+
+    users = db_api.search_booking_users_by_range(instrument, start, end)
+    logger.debug(
+        "查询预约用户 | 仪器: %s | 范围: %s~%s | 共 %d 人",
+        instrument,
+        start,
+        end,
+        len(users),
+    )
+    return jsonify({"users": users})
 
 
 @app.route("/api/register", methods=["POST"])
