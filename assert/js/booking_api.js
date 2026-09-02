@@ -142,4 +142,34 @@ async function cancelBookings(instrument, cancelData) {
   }
 }
 
-export { getBookings, submitBookings, cancelBookings }
+async function getBookersByRange(instrument, start, end) {
+  try {
+    const token = localStorage.getItem("access_token")
+    if (!token) {
+      Swal.fire("请先登录", "", "warning")
+      return []
+    }
+    const response = await axios.get(`${host}/api/bookings/users`, {
+      params: { instrument, start, end },
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    })
+    return response.data.users || []
+  } catch (error) {
+    if (error.response && error.response.status === 401) {
+      Swal.fire("登录已过期", "请重新登录", "warning")
+    } else if (
+      error.response &&
+      error.response.data &&
+      error.response.data.error
+    ) {
+      Swal.fire("查询失败", error.response.data.error, "error")
+    } else {
+      Swal.fire("查询失败", "请重试", "error")
+    }
+    return []
+  }
+}
+
+export { getBookings, submitBookings, cancelBookings, getBookersByRange }
