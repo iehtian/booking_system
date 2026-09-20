@@ -1,19 +1,19 @@
-from flask import Flask, request, jsonify, send_from_directory
+import random
+from pathlib import Path
+
+import bcrypt
+import database as db_api
+import verify_code
+from config import SKIP_NAMES, Config
+from flask import Flask, jsonify, request, send_from_directory
 from flask_cors import CORS
 from flask_jwt_extended import (
     JWTManager,
     create_access_token,
-    jwt_required,
     get_jwt_identity,
+    jwt_required,
 )
-import bcrypt
-import random
-from pathlib import Path
-from config import Config, SKIP_NAMES
-import database as db_api
-import verify_code
 from log_config import logger
-
 
 # ──────────────────────────────────────────────
 # Flask App
@@ -124,9 +124,9 @@ def save_info():
                 date,
                 slots_ids,
             )
-            return jsonify(
-                {"error": "Missing required fields: date, slots, user_name"}
-            ), 400
+            return jsonify({
+                "error": "Missing required fields: date, slots, user_name"
+            }), 400
 
         if not isinstance(slots_ids, list) or len(slots_ids) == 0:
             logger.warning(
@@ -156,9 +156,9 @@ def save_info():
                         date,
                         slot,
                     )
-                    return jsonify(
-                        {"error": f"Time slot {slot} is already booked"}
-                    ), 409
+                    return jsonify({
+                        "error": f"Time slot {slot} is already booked"
+                    }), 409
 
         successful_slots = []
         for slot in slots_ids:
@@ -173,13 +173,11 @@ def save_info():
             successful_slots,
             len(successful_slots),
         )
-        return jsonify(
-            {
-                "success": True,
-                "message": f"Successfully booked {len(successful_slots)} time slots for {current_user_name} on {date}",
-                "booked_slots": successful_slots,
-            }
-        )
+        return jsonify({
+            "success": True,
+            "message": f"Successfully booked {len(successful_slots)} time slots for {current_user_name} on {date}",
+            "booked_slots": successful_slots,
+        })
 
     except Exception as e:
         logger.error("保存预约时发生异常: %s", e, exc_info=True)
@@ -251,13 +249,11 @@ def cancel_booking():
             slots,
             deleted_count,
         )
-        return jsonify(
-            {
-                "success": True,
-                "message": f"Successfully cancelled {deleted_count} time slots on {date}",
-                "cancelled_slots": list(slots),
-            }
-        )
+        return jsonify({
+            "success": True,
+            "message": f"Successfully cancelled {deleted_count} time slots on {date}",
+            "cancelled_slots": list(slots),
+        })
 
     except Exception as e:
         logger.error("取消预约时发生异常: %s", e, exc_info=True)
@@ -346,9 +342,9 @@ def get_user_bookings():
         instrument = request.args.get("instrument")
 
         if not date or not instrument:
-            return jsonify(
-                {"error": "Date and instrument parameters are required"}
-            ), 400
+            return jsonify({
+                "error": "Date and instrument parameters are required"
+            }), 400
 
         current_user_name = get_jwt_identity()
         user = db_api.search_user_by_name(current_user_name)
@@ -401,13 +397,11 @@ def get_register_info():
         identity=user_name, additional_claims={"color": user_color}
     )
     logger.info("新用户注册成功 | 用户名: [%s]", user_name)
-    return jsonify(
-        {
-            "success": True,
-            "user": {"user_name": user_name, "color": user_color},
-            "access_token": access_token,
-        }
-    )
+    return jsonify({
+        "success": True,
+        "user": {"user_name": user_name, "color": user_color},
+        "access_token": access_token,
+    })
 
 
 @app.route("/api/check-auth", methods=["GET"])
@@ -422,16 +416,14 @@ def check_auth():
             return jsonify({"logged_in": False, "message": "User not found"}), 401
 
         logger.debug("用户 [%s] 认证检查通过", current_user_name)
-        return jsonify(
-            {
-                "logged_in": True,
-                "user": {
-                    "user_name": user["user_name"],
-                    "id": user["id"],
-                    "color": user.get("color", "#FEE2E2"),
-                },
-            }
-        )
+        return jsonify({
+            "logged_in": True,
+            "user": {
+                "user_name": user["user_name"],
+                "id": user["id"],
+                "color": user.get("color", "#FEE2E2"),
+            },
+        })
 
     except Exception as e:
         logger.error("认证检查时发生异常: %s", e, exc_info=True)
@@ -464,17 +456,15 @@ def login():
     )
     logger.info("用户 [%s] 登录成功", user_name)
 
-    response = jsonify(
-        {
-            "success": True,
-            "message": "登录成功",
-            "access_token": access_token,
-            "user": {
-                "user_name": user["user_name"],
-                "color": user.get("color", "#FEE2E2"),
-            },
-        }
-    )
+    response = jsonify({
+        "success": True,
+        "message": "登录成功",
+        "access_token": access_token,
+        "user": {
+            "user_name": user["user_name"],
+            "color": user.get("color", "#FEE2E2"),
+        },
+    })
     set_cookie_with_defaults(response, "user_name", user["user_name"])
     return response
 

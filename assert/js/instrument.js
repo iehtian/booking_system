@@ -613,6 +613,7 @@ async function weekChangeDay(selectedDate) {
     updateWeekHeaders(week, selectedKey)
     updateDesktopSelectionUI()
     updateMobileSelectionUI()
+    renderMobileSlots()
     return
   }
 
@@ -644,6 +645,7 @@ async function weekChangeDay(selectedDate) {
     renderBookedGroups(dayBookings, dayIdx, container, State.get().user_name)
   })
   applyUnauthenticatedSlotLock()
+  renderMobileSlots()
 }
 
 /**
@@ -979,7 +981,6 @@ function changeDay(delta) {
     fpInstance.setDate(selectedDate, false)
   }
   weekChangeDay(selectedDate)
-  renderMobileSlots()
 }
 
 /**
@@ -1157,7 +1158,6 @@ document.addEventListener("DOMContentLoaded", () => {
           clearAllSelectedState()
         }
         weekChangeDay(selectedDate)
-        renderMobileSlots()
       },
     })
 
