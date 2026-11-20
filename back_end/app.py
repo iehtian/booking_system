@@ -383,9 +383,7 @@ def get_booking_users_by_range():
     end = request.args.get("end")
 
     if not start or not end:
-        logger.warning(
-            "查询预约用户失败 - 缺少参数: start=%s, end=%s", start, end
-        )
+        logger.warning("查询预约用户失败 - 缺少参数: start=%s, end=%s", start, end)
         return jsonify({"error": "start and end parameters are required"}), 400
 
     try:
@@ -687,6 +685,49 @@ def send_reset_code():
 
     except Exception as e:
         logger.error("发送重置验证码时发生异常: %s", e, exc_info=True)
+        return jsonify({"error": "Internal server error"}), 500
+
+
+@app.route("/api/reset_password", methods=["POST"])
+def reset_password():
+    """忘记密码 - 免登录通过验证码重置密码"""
+    try:
+        data = request.get_json()
+        user_name = data.get("user_name")
+        verification_code = data.get("verify_code")
+        new_password = data.get("new_password")
+
+        if not user_name:
+            return jsonify({"error": "User name is required"}), 400
+        if not verification_code:
+            return jsonify({"error": "Verification code is required"}), 400
+        if not new_password or len(new_password) < 6:
+            return jsonify({"error": "New password must be at least 6 characters"}), 400
+
+        user = db_api.search_user_by_name(user_name)
+        if not user:
+            logger.warning("重置密码失败 - 用户 [%s] 不存在", user_name)
+            return jsonify({"error": "User not found"}), 404
+
+        if not verify_code.verify_reset_code(user_name, verification_code):
+            logger.warning(
+                "重置密码失败 - 用户 [%s] 提供的验证码无效或已过期",
+                user_name,
+            )
+            return jsonify({"error": "Invalid or expired reset code"}), 400
+
+        db_api.upsert_user(
+            user_name,
+            hash_password(new_password),
+            user.get("color", None),
+            user.get("email"),
+            user.get("phone"),
+        )
+        logger.info("用户 [%s] 通过验证码重置密码成功", user_name)
+        return jsonify({"success": True, "message": "Password reset successfully"})
+
+    except Exception as e:
+        logger.error("重置密码时发生异常: %s", e, exc_info=True)
         return jsonify({"error": "Internal server error"}), 500
 
 
