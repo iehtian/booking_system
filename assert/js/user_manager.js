@@ -260,6 +260,32 @@ async function sendResetCode(user_name, method) {
   }
 }
 
+// 重置密码（忘记密码，免登录）
+async function resetPassword(user_name, verifyCode, newPassword) {
+  try {
+    const res = await fetch(`${host}/api/reset_password`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        user_name: user_name,
+        verify_code: verifyCode,
+        new_password: newPassword,
+      }),
+    })
+    const data = await res.json()
+    if (!res.ok) {
+      return {
+        success: false,
+        message: data.message || data.error || "重置失败，请稍后再试",
+      }
+    }
+    return data
+  } catch (error) {
+    console.error("重置密码错误:", error)
+    return { success: false, message: "网络或服务器错误" }
+  }
+}
+
 export {
   login,
   register,
@@ -267,4 +293,5 @@ export {
   checkAuthStatus,
   updateProfile,
   sendResetCode,
+  resetPassword,
 }
