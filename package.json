@@ -17,6 +17,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "build:maintenance": "vite build --mode maintenance",
     "serve": "vite preview"
   }
 }
