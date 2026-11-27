@@ -9,6 +9,7 @@ import {
 } from "./user_manager.js"
 import { marked } from "marked"
 import { host } from "./config.js"
+import { szgNoticeClosed } from "./header.js"
 import Swal from "sweetalert2"
 
 // 包装 Swal.fire 以打印调试调用栈
@@ -898,6 +899,9 @@ async function setupAnnouncements() {
 
   // 点击遮罩关闭
   backdrop.addEventListener("click", close)
+
+  // 等新版引导弹窗关闭后再自动弹出公告，避免两个弹窗叠加
+  await szgNoticeClosed
 
   // 首次加载若未被忽略就弹出（仅展示最新节内容）
   const dismissed = (() => {
