@@ -1335,9 +1335,9 @@ document.getElementById("bookerSearchConfirm")?.addEventListener("click", () => 
 document.addEventListener("DOMContentLoaded", () => {
   try {
     const instruments_map = {
-      细胞房: { id: "a_instrument", slotType: 0 },
-      安捷伦液相预约: { id: "b_instrument", slotType: 1 },
-      岛津液相预约: { id: "c_instrument", slotType: 1 },
+      细胞房: { id: "CellRoom", slotType: 0 },
+      安捷伦液相预约: { id: "Agilent", slotType: 1 },
+      岛津液相预约: { id: "Shimadzu", slotType: 1 },
     }
 
     const title = document.title
